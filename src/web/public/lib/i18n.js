@@ -96,6 +96,17 @@ export const LABELS = Object.freeze({
   'No container open': '未打开容器',
   'Cursor': '光标物品',
   'Agent offline': '智能体离线',
+  'Preview': '预览',
+  'Slot': '槽位',
+  'Empty': '空',
+  'Enchantments': '附魔',
+  'Stored enchantments': '储存附魔',
+  'Durability': '耐久',
+  'Potion': '药水',
+  'Banner': '旗帜',
+  'Map': '地图',
+  'Trim': '盔甲纹饰',
+  'Pending on extraction': '取出时待处理',
 
   // world page
   'World map disabled': '世界地图未启用',
@@ -147,6 +158,27 @@ export const LABELS = Object.freeze({
   'Reloading...': '重载中…'
 })
 
+// Inventory tooltips are `data-tooltip` strings built with interpolated world
+// data (item names, counts, slot refs). Translate only known line prefixes and
+// separators so item names, ids and numbers stay verbatim.
+export const TOOLTIP_PREFIXES = Object.freeze([
+  ['Slot ', '槽位 '],
+  ['Stored enchantments:', '储存附魔：'],
+  ['Enchantments:', '附魔：'],
+  ['Durability: ', '耐久：'],
+  ['Potion: ', '药水：'],
+  ['Banner: ', '旗帜：'],
+  ['Map #', '地图 #'],
+  ['Pending on extraction: ', '取出时待处理：'],
+  ['Trim: ', '盔甲纹饰：']
+])
+const TOOLTIP_SEGMENTS = Object.freeze([
+  [': Empty', ' 空'],
+  ['; scale ', '；缩放 '],
+  ['; lock ', '；锁定 '],
+  ['infinite', '无限']
+])
+
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE', 'TEXTAREA', 'INPUT', 'OPTION_RAW'])
 let lang = 'en'
 
@@ -163,6 +195,23 @@ export function translate(text, locale = lang) {
   const hit = LABELS[trimmed]
   if (!hit) return text
   return text.replace(trimmed, hit)
+}
+
+/** Translate a tooltip line by line: known prefixes/segments only. */
+export function translateTooltip(text, locale = lang) {
+  if (typeof text !== 'string' || locale !== 'zh' || !text) return text
+  return text.split('\n').map(line => {
+    const trimmed = line.trim()
+    if (LABELS[trimmed]) return line.replace(trimmed, LABELS[trimmed])
+    let out = line
+    for (const [prefix, replacement] of TOOLTIP_PREFIXES) {
+      if (!out.startsWith(prefix)) continue
+      out = replacement + out.slice(prefix.length)
+      break
+    }
+    for (const [segment, replacement] of TOOLTIP_SEGMENTS) out = out.split(segment).join(replacement)
+    return out
+  }).join('\n')
 }
 
 export function initLang() {
@@ -209,11 +258,11 @@ function translateNode(node) {
 
 function translateAttributes(root) {
   if (typeof root.querySelectorAll !== 'function') return
-  for (const element of root.querySelectorAll('[placeholder],[title],[aria-label]')) {
-    for (const attribute of ['placeholder', 'title', 'aria-label']) {
+  for (const element of root.querySelectorAll('[placeholder],[title],[aria-label],[data-tooltip]')) {
+    for (const attribute of ['placeholder', 'title', 'aria-label', 'data-tooltip']) {
       const value = element.getAttribute(attribute)
       if (!value) continue
-      const next = translate(value)
+      const next = attribute === 'data-tooltip' ? translateTooltip(value) : translate(value)
       if (next !== value) element.setAttribute(attribute, next)
     }
   }

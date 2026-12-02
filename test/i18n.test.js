@@ -19,6 +19,16 @@ test('zh translation replaces whole labels only and keeps surrounding whitespace
   assert.equal(context.translate(undefined, 'zh'), undefined)
 })
 
+test('inventory tooltips translate known prefixes but keep world data verbatim', () => {
+  assert.equal(context.translateTooltip('Cursor', 'zh'), '光标物品')
+  assert.equal(context.translateTooltip('Slot inventory:1: Empty', 'zh'), '槽位 inventory:1 空')
+  assert.equal(context.translateTooltip('Potion: Speed\n  Speed 2: 180 s', 'zh'), '药水：Speed\n  Speed 2: 180 s')
+  assert.equal(context.translateTooltip('Map #7; scale 0; lock false', 'zh'), '地图 #7；缩放 0；锁定 false')
+  assert.equal(context.translateTooltip('Durability: 20 / 100 (used 80)', 'zh'), '耐久：20 / 100 (used 80)')
+  assert.equal(context.translateTooltip('Slot inventory:1: Empty', 'en'), 'Slot inventory:1: Empty')
+  assert.equal(context.translateTooltip(undefined, 'zh'), undefined)
+})
+
 test('every label key still appears verbatim in the front-end sources', () => {
   const root = path.join(__dirname, '../src/web/public')
   const files = []
